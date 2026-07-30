@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CompressPDF Pro — Compress PDF Files Instantly</title>
+<meta name="description" content="Reduce PDF size without sacrificing quality. Everything happens inside your browser — your files never leave your device." />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#E23744" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --paper:#F5F6F5;
+  --paper-raised:#FFFFFF;
+  --ink:#14181F;
+  --ink-soft:#565C67;
+  --line:#DEE1E1;
+  --accent:#E23744;
+  --accent-ink:#FFFFFF;
+  --accent-soft:#FDE7E6;
+  --success:#1F9D63;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(20,24,31,0.04), 0 8px 24px rgba(20,24,31,0.06);
+  --font-display:'Space Grotesk', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+}
+html[data-theme="dark"]{
+  --paper:#12141A;
+  --paper-raised:#1B1E27;
+  --ink:#F1F2F4;
+  --ink-soft:#9BA1AE;
+  --line:#2A2E38;
+  --accent:#FF5C67;
+  --accent-ink:#12141A;
+  --accent-soft:#3A2226;
+  --shadow:0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  line-height:1.5;
+  transition:background .25s ease, color .25s ease;
+}
+[dir="rtl"] body{font-family:var(--font-body);}
+h1,h2,h3,.display{font-family:var(--font-display); letter-spacing:-0.01em; margin:0;}
+.mono{font-family:var(--font-mono);}
+a{color:inherit;}
+button{font-family:inherit;}
+.container{max-width:1120px; margin:0 auto; padding:0 24px;}
+.visually-hidden{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+}
+
+/* divider — folded-edge motif (signature element reused as section break) */
+.fold-divider{height:26px; margin:0 auto; max-width:1120px; position:relative;}
+.fold-divider svg{width:100%; height:100%; display:block;}
+
+/* ============ HEADER ============ */
+header.site{
+  position:sticky; top:0; z-index:40;
+  background:color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.nav-row{display:flex; align-items:center; justify-content:space-between; padding:14px 24px; max-width:1120px; margin:0 auto;}
+.logo{display:flex; align-items:center; gap:8px; font-family:var(--font-display); font-weight:700; font-size:1.15rem;}
+.logo-mark{width:26px; height:26px; border-radius:6px; background:var(--accent); display:flex; align-items:center; justify-content:center; color:var(--accent-ink); font-family:var(--font-mono); font-size:0.7rem; font-weight:700;}
+nav.primary{display:flex; align-items:center; gap:22px;}
+nav.primary a{font-size:0.92rem; text-decoration:none; color:var(--ink-soft); font-weight:500;}
+nav.primary a:hover{color:var(--ink);}
+.nav-controls{display:flex; align-items:center; gap:10px;}
+select#lang-select{
+  background:var(--paper-raised); color:var(--ink); border:1px solid var(--line); border-radius:8px;
+  padding:6px 8px; font-size:0.85rem;
+}
+.icon-btn{
+  width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:var(--paper-raised);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink);
+}
+.hamburger{display:none;}
+@media (max-width:760px){
+  nav.primary{display:none;}
+  .hamburger{display:flex;}
+  nav.primary.open{
+    display:flex; position:absolute; top:60px; left:0; right:0; background:var(--paper-raised);
+    flex-direction:column; padding:16px 24px; gap:14px; border-bottom:1px solid var(--line);
+  }
+}
+
+/* ============ HERO ============ */
+.hero{padding:64px 0 40px; overflow:hidden;}
+.hero-grid{display:grid; grid-template-columns:1.1fr 0.9fr; gap:48px; align-items:center;}
+@media (max-width:860px){.hero-grid{grid-template-columns:1fr;}}
+.eyebrow{display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:0.75rem; letter-spacing:0.06em; color:var(--accent); text-transform:uppercase; background:var(--accent-soft); padding:6px 10px; border-radius:100px; margin-bottom:18px;}
+.hero h1{font-size:clamp(2.1rem, 4.2vw, 3.3rem); font-weight:700; line-height:1.06;}
+.hero p.subtitle{color:var(--ink-soft); font-size:1.1rem; margin-top:18px; max-width:46ch;}
+.hero-actions{display:flex; gap:12px; margin-top:30px; flex-wrap:wrap;}
+.btn{
+  border:none; border-radius:10px; padding:13px 22px; font-weight:600; font-size:0.95rem; cursor:pointer;
+  display:inline-flex; align-items:center; gap:8px; transition:transform .15s ease, box-shadow .15s ease;
+}
+.btn:active{transform:scale(0.98);}
+.btn-primary{background:var(--accent); color:var(--accent-ink); box-shadow:var(--shadow);}
+.btn-primary:hover{transform:translateY(-1px);}
+.btn-ghost{background:transparent; color:var(--ink); border:1px solid var(--line);}
+.btn-ghost:hover{border-color:var(--ink-soft);}
+.btn-lg{padding:16px 28px; font-size:1.02rem; width:100%; justify-content:center;}
+.btn:disabled{opacity:0.5; cursor:not-allowed; transform:none;}
+
+/* Signature hero visual: compressing document stack */
+.press-scene{position:relative; height:320px; display:flex; align-items:center; justify-content:center;}
+.stack{position:relative; width:170px; height:210px;}
+.sheet{
+  position:absolute; inset:0; background:var(--paper-raised); border:1px solid var(--line); border-radius:8px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.06);
+}
+.sheet::before{content:""; position:absolute; top:22px; left:16px; right:16px; height:6px; background:var(--line); border-radius:3px;}
+.sheet::after{content:""; position:absolute; top:38px; left:16px; right:36px; height:6px; background:var(--line); border-radius:3px;}
+.sheet.s1{transform:translate(6px,6px) scale(0.97); opacity:0.5;}
+.sheet.s2{transform:translate(3px,3px) scale(0.985); opacity:0.75;}
+.sheet.s3{z-index:2;}
+.bracket{position:absolute; top:50%; transform:translateY(-50%); font-family:var(--font-mono); font-size:64px; color:var(--accent); font-weight:600; animation:press 2.6s ease-in-out infinite;}
+.bracket.left{left:-6px;}
+.bracket.right{right:-6px; transform:translateY(-50%) scaleX(-1);}
+@keyframes press{
+  0%,100%{transform:translateY(-50%) translateX(0);}
+  50%{transform:translateY(-50%) translateX(10px);}
+}
+.bracket.right{animation-name:press-r;}
+@keyframes press-r{
+  0%,100%{transform:translateY(-50%) scaleX(-1) translateX(0);}
+  50%{transform:translateY(-50%) scaleX(-1) translateX(10px);}
+}
+.size-readout{position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); background:var(--paper-raised); border:1px solid var(--line); border-radius:100px; padding:8px 16px; box-shadow:var(--shadow); display:flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:0.85rem;}
+.size-readout .from{color:var(--ink-soft); text-decoration:line-through;}
+.size-readout .to{color:var(--success); font-weight:600;}
+
+/* ============ FEATURES ============ */
+.section{padding:56px 0;}
+.section-head{text-align:center; max-width:640px; margin:0 auto 40px;}
+.section-head h2{font-size:clamp(1.6rem,3vw,2.1rem);}
+.section-head p{color:var(--ink-soft); margin-top:10px;}
+.features-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+@media (max-width:760px){.features-grid{grid-template-columns:1fr 1fr;}}
+@media (max-width:520px){.features-grid{grid-template-columns:1fr;}}
+.feature-card{
+  background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius); padding:22px;
+}
+.feature-icon{width:38px; height:38px; border-radius:9px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; margin-bottom:14px;}
+.feature-card h3{font-size:1.02rem; margin-bottom:6px;}
+.feature-card p{color:var(--ink-soft); font-size:0.9rem; margin:0;}
+
+/* ============ HOW IT WORKS ============ */
+.steps{display:grid; grid-template-columns:repeat(4,1fr); gap:0; align-items:start;}
+@media (max-width:760px){.steps{grid-template-columns:1fr; gap:20px;}}
+.step{text-align:center; position:relative; padding:0 12px;}
+.step-num{width:40px; height:40px; border-radius:50%; border:2px solid var(--accent); color:var(--accent); font-family:var(--font-mono); font-weight:600; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; background:var(--paper);}
+.step h4{font-size:0.98rem; margin-bottom:4px;}
+.step p{color:var(--ink-soft); font-size:0.85rem; margin:0;}
+.step-connector{position:absolute; top:20px; left:calc(50% + 30px); right:calc(-50% + 30px); height:2px; background:var(--line);}
+.step:last-child .step-connector{display:none;}
+@media (max-width:760px){.step-connector{display:none;}}
+
+/* ============ UPLOAD / WORKSPACE ============ */
+.workspace{background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius); padding:28px; box-shadow:var(--shadow);}
+.dropzone{
+  border:2px dashed var(--line); border-radius:var(--radius); padding:48px 20px; text-align:center; cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+}
+.dropzone.dragover{border-color:var(--accent); background:var(--accent-soft);}
+.dropzone .dz-icon{font-size:2.4rem; margin-bottom:10px;}
+.dropzone h3{font-size:1.05rem; margin-bottom:6px;}
+.dropzone p{color:var(--ink-soft); font-size:0.88rem; margin:0 0 16px;}
+.dropzone small{color:var(--ink-soft); display:block; margin-top:10px; font-size:0.78rem;}
+
+.file-card{display:flex; align-items:center; gap:16px; background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:18px; margin-top:20px;}
+.file-card .file-icon{width:44px; height:44px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0;}
+.file-meta{flex:1; min-width:0;}
+.file-meta .fname{font-weight:600; font-size:0.95rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.file-meta .fdetails{display:flex; flex-wrap:wrap; gap:12px; color:var(--ink-soft); font-size:0.8rem; margin-top:4px; font-family:var(--font-mono);}
+.file-card .remove-btn{background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:1.2rem; padding:4px;}
+
+.progress-track{height:6px; border-radius:100px; background:var(--line); overflow:hidden; margin-top:16px;}
+.progress-fill{height:100%; background:var(--accent); width:0%; transition:width .2s ease; border-radius:100px;}
+.progress-label{font-size:0.8rem; color:var(--ink-soft); margin-top:8px; font-family:var(--font-mono);}
+
+.settings-block{margin-top:24px;}
+.settings-block h3{font-size:1.02rem; margin-bottom:14px;}
+.level-options{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+@media (max-width:520px){.level-options{grid-template-columns:1fr;}}
+.level-opt{
+  display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:10px; padding:12px 14px; cursor:pointer;
+}
+.level-opt.selected{border-color:var(--accent); background:var(--accent-soft);}
+.level-opt input{accent-color:var(--accent);}
+.level-opt .lo-title{font-weight:600; font-size:0.9rem;}
+.level-opt .lo-sub{color:var(--ink-soft); font-size:0.78rem;}
+
+.estimate-row{display:flex; align-items:center; justify-content:center; gap:18px; margin-top:22px; font-family:var(--font-mono); flex-wrap:wrap;}
+.estimate-box{text-align:center;}
+.estimate-box .label{font-size:0.72rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.05em;}
+.estimate-box .value{font-size:1.3rem; font-weight:600;}
+.estimate-arrow{color:var(--accent); font-size:1.4rem;}
+
+.result-card{text-align:center; padding:20px 0 4px;}
+.result-check{width:56px; height:56px; border-radius:50%; background:var(--success); color:#fff; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; font-size:1.6rem; animation:pop .35s ease;}
+@keyframes pop{from{transform:scale(0.6); opacity:0;} to{transform:scale(1); opacity:1;}}
+.result-saved{font-size:2rem; font-weight:700; color:var(--success); font-family:var(--font-mono);}
+.result-actions{display:flex; gap:12px; justify-content:center; margin-top:20px; flex-wrap:wrap;}
+
+/* history */
+.history-list{margin-top:16px; display:flex; flex-direction:column; gap:8px; max-height:280px; overflow:auto;}
+.history-row{display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:0.85rem;}
+.history-row .hname{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;}
+.history-row .hmeta{color:var(--ink-soft); font-family:var(--font-mono); font-size:0.78rem;}
+.history-empty{color:var(--ink-soft); font-size:0.88rem; text-align:center; padding:20px 0;}
+.clear-history{background:none; border:none; color:var(--accent); font-size:0.82rem; cursor:pointer; margin-top:10px;}
+
+/* ============ FAQ ============ */
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-q{width:100%; text-align:left; background:none; border:none; padding:18px 4px; display:flex; justify-content:space-between; align-items:center; font-size:0.98rem; font-weight:600; cursor:pointer; color:var(--ink);}
+[dir="rtl"] .faq-q{text-align:right;}
+.faq-q .chev{transition:transform .2s ease; color:var(--accent);}
+.faq-item.open .faq-q .chev{transform:rotate(180deg);}
+.faq-a{max-height:0; overflow:hidden; transition:max-height .25s ease; color:var(--ink-soft); font-size:0.9rem;}
+.faq-item.open .faq-a{max-height:220px;}
+.faq-a p{padding:0 4px 18px;}
+
+/* ============ TOASTS ============ */
+.toast-wrap{position:fixed; bottom:20px; right:20px; z-index:100; display:flex; flex-direction:column; gap:10px;}
+[dir="rtl"] .toast-wrap{right:auto; left:20px;}
+.toast{background:var(--ink); color:var(--paper); padding:12px 16px; border-radius:10px; font-size:0.87rem; box-shadow:var(--shadow); animation:slidein .25s ease;}
+html[data-theme="dark"] .toast{background:var(--paper-raised); border:1px solid var(--line);}
+@keyframes slidein{from{transform:translateY(8px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+
+/* ============ FOOTER ============ */
+footer.site{border-top:1px solid var(--line); padding:36px 0; margin-top:40px;}
+.footer-row{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;}
+.footer-links{display:flex; gap:18px; flex-wrap:wrap;}
+.footer-links a{font-size:0.85rem; color:var(--ink-soft); text-decoration:none;}
+.footer-links a:hover{color:var(--ink);}
+.footer-note{color:var(--ink-soft); font-size:0.8rem;}
+
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="nav-row">
+    <div class="logo"><span class="logo-mark">Cp</span><span data-i18n="brand">CompressPDF</span></div>
+    <nav class="primary" id="primary-nav">
+      <a href="#home" data-i18n="nav_home">Home</a>
+      <a href="#features" data-i18n="nav_features">Features</a>
+      <a href="#faq" data-i18n="nav_faq">FAQ</a>
+      <a href="#about" data-i18n="nav_about">About</a>
+    </nav>
+    <div class="nav-controls">
+      <select id="lang-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="ur">اردو</option>
+        <option value="ar">العربية</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+      </select>
+      <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
+      <button class="icon-btn hamburger" id="hamburger" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<main id="home">
+  <section class="hero container">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow" data-i18n="hero_eyebrow">100% Local · No Login · No API Key</span>
+        <h1 data-i18n="hero_title">Compress PDF files instantly</h1>
+        <p class="subtitle" data-i18n="hero_subtitle">Reduce PDF size without sacrificing quality. Your files stay private because everything happens inside your browser.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="hero-choose-btn" data-i18n="hero_btn_choose">Choose PDF</button>
+          <button class="btn btn-ghost" id="hero-scroll-btn" data-i18n="hero_btn_drag">Drag &amp; Drop instead</button>
+        </div>
+      </div>
+      <div class="press-scene" aria-hidden="true">
+        <div class="stack">
+          <div class="sheet s1"></div>
+          <div class="sheet s2"></div>
+          <div class="sheet s3"></div>
+          <span class="bracket left">}</span>
+          <span class="bracket right">}</span>
+          <div class="size-readout"><span class="from">24.8 MB</span><span>→</span><span class="to">8.1 MB</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="fold-divider" aria-hidden="true">
+    <svg viewBox="0 0 1120 26" preserveAspectRatio="none"><path d="M0 13 L40 2 L80 24 L120 2 L160 24 L200 2 L240 24 L280 2 L320 24 L360 2 L400 24 L440 2 L480 24 L520 2 L560 24 L600 2 L640 24 L680 2 L720 24 L760 2 L800 24 L840 2 L880 24 L920 2 L960 24 L1000 2 L1040 24 L1080 2 L1120 13" fill="none" stroke="var(--line)" stroke-width="1.5"/></svg>
+  </div>
+
+  <section class="section" id="workspace-section">
+    <div class="container">
+      <div class="workspace">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload PDF">
+          <div class="dz-icon">📄</div>
+          <h3 data-i18n="dz_title">Drag &amp; drop your PDF here</h3>
+          <p data-i18n="dz_or">or</p>
+          <button class="btn btn-primary" id="choose-btn" type="button" data-i18n="dz_choose">Choose PDF</button>
+          <input type="file" id="file-input" accept="application/pdf" class="visually-hidden" />
+          <small data-i18n="dz_supported">PDF only · Maximum 200MB</small>
+        </div>
+
+        <div id="file-info" class="hidden">
+          <div class="file-card">
+            <div class="file-icon">📄</div>
+            <div class="file-meta">
+              <div class="fname" id="fi-name">—</div>
+              <div class="fdetails">
+                <span><span data-i18n="fi_size">Size</span>: <span id="fi-size">—</span></span>
+                <span><span data-i18n="fi_pages">Pages</span>: <span id="fi-pages">—</span></span>
+                <span><span data-i18n="fi_modified">Modified</span>: <span id="fi-modified">—</span></span>
+              </div>
+            </div>
+            <button class="remove-btn" id="remove-file" aria-label="Remove file">✕</button>
+          </div>
+
+          <div class="settings-block">
+            <h3 data-i18n="settings_title">Compression settings</h3>
+            <div class="level-options" id="level-options">
+              <label class="level-opt selected" data-level="low">
+                <input type="radio" name="level" value="low" checked />
+                <span><span class="lo-title" data-i18n="level_low">Low compression</span><br><span class="lo-sub" data-i18n="level_low_sub">Best quality, smallest savings</span></span>
+              </label>
+              <label class="level-opt" data-level="medium">
+                <input type="radio" name="level" value="medium" />
+                <span><span class="lo-title" data-i18n="level_medium">Medium compression</span><br><span class="lo-sub" data-i18n="level_medium_sub">Balanced quality &amp; size</span></span>
+              </label>
+              <label class="level-opt" data-level="high">
+                <input type="radio" name="level" value="high" />
+                <span><span class="lo-title" data-i18n="level_high">High compression</span><br><span class="lo-sub" data-i18n="level_high_sub">Smaller file, some quality loss</span></span>
+              </label>
+              <label class="level-opt" data-level="maximum">
+                <input type="radio" name="level" value="maximum" />
+                <span><span class="lo-title" data-i18n="level_max">Maximum compression</span><br><span class="lo-sub" data-i18n="level_max_sub">Smallest file, lower image quality</span></span>
+              </label>
+            </div>
+
+            <div class="estimate-row">
+              <div class="estimate-box"><div class="label" data-i18n="est_original">Original</div><div class="value mono" id="est-original">—</div></div>
+              <div class="estimate-arrow">↓</div>
+              <div class="estimate-box"><div class="label" data-i18n="est_estimated">Estimated</div><div class="value mono" id="est-estimated">—</div></div>
+            </div>
+
+            <div style="margin-top:24px;">
+              <button class="btn btn-primary btn-lg" id="compress-btn" data-i18n="compress_btn">Compress PDF</button>
+            </div>
+
+            <div id="progress-wrap" class="hidden">
+              <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+              <div class="progress-label" id="progress-label" data-i18n="progress_reading">Reading PDF…</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="result-block" class="hidden">
+          <div class="result-card">
+            <div class="result-check">✓</div>
+            <h3 data-i18n="result_title">Compression complete</h3>
+            <div class="estimate-row">
+              <div class="estimate-box"><div class="label" data-i18n="est_original">Original</div><div class="value mono" id="res-original">—</div></div>
+              <div class="estimate-arrow">↓</div>
+              <div class="estimate-box"><div class="label" data-i18n="result_compressed">Compressed</div><div class="value mono" id="res-compressed">—</div></div>
+            </div>
+            <div class="result-saved" id="res-saved">0%</div>
+            <div style="color:var(--ink-soft); font-size:0.85rem;" data-i18n="result_saved_label">saved</div>
+            <div class="result-actions">
+              <button class="btn btn-primary" id="download-btn" data-i18n="result_download">Download PDF</button>
+              <button class="btn btn-ghost" id="compress-another-btn" data-i18n="result_another">Compress another</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="feat_heading">Built for speed, privacy, and quality</h2>
+        <p data-i18n="feat_sub">Everything runs on-device — no uploads, no waiting on a server.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card"><div class="feature-icon">⚡</div><h3 data-i18n="feat_fast_t">Fast</h3><p data-i18n="feat_fast_d">Lightning fast compression, right in your browser.</p></div>
+        <div class="feature-card"><div class="feature-icon">🔒</div><h3 data-i18n="feat_secure_t">Secure</h3><p data-i18n="feat_secure_d">Files never leave your computer.</p></div>
+        <div class="feature-card"><div class="feature-icon">✨</div><h3 data-i18n="feat_free_t">Free</h3><p data-i18n="feat_free_d">Unlimited usage, no account required.</p></div>
+        <div class="feature-card"><div class="feature-icon">📱</div><h3 data-i18n="feat_responsive_t">Responsive</h3><p data-i18n="feat_responsive_d">Works on every device, from phone to desktop.</p></div>
+        <div class="feature-card"><div class="feature-icon">📶</div><h3 data-i18n="feat_offline_t">Offline</h3><p data-i18n="feat_offline_d">Installable as an app, works without a connection.</p></div>
+        <div class="feature-card"><div class="feature-icon">🎯</div><h3 data-i18n="feat_quality_t">High quality</h3><p data-i18n="feat_quality_d">Smart compression that preserves what matters.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="fold-divider" aria-hidden="true">
+    <svg viewBox="0 0 1120 26" preserveAspectRatio="none"><path d="M0 13 L40 2 L80 24 L120 2 L160 24 L200 2 L240 24 L280 2 L320 24 L360 2 L400 24 L440 2 L480 24 L520 2 L560 24 L600 2 L640 24 L680 2 L720 24 L760 2 L800 24 L840 2 L880 24 L920 2 L960 24 L1000 2 L1040 24 L1080 2 L1120 13" fill="none" stroke="var(--line)" stroke-width="1.5"/></svg>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="how_heading">How it works</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-connector"></div><div class="step-num">01</div><h4 data-i18n="step1_t">Upload PDF</h4><p data-i18n="step1_d">Drag a file in, or choose one from your device.</p></div>
+        <div class="step"><div class="step-connector"></div><div class="step-num">02</div><h4 data-i18n="step2_t">Choose compression</h4><p data-i18n="step2_d">Pick a level from low to maximum.</p></div>
+        <div class="step"><div class="step-connector"></div><div class="step-num">03</div><h4 data-i18n="step3_t">Compress</h4><p data-i18n="step3_d">Processing happens locally, in seconds.</p></div>
+        <div class="step"><div class="step-num">04</div><h4 data-i18n="step4_t">Download</h4><p data-i18n="step4_d">Save your smaller, optimized PDF.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="history-section">
+    <div class="container">
+      <div class="workspace" style="max-width:640px; margin:0 auto;">
+        <h3 data-i18n="history_title">Compression history</h3>
+        <div class="history-list" id="history-list"></div>
+        <div class="history-empty hidden" id="history-empty" data-i18n="history_empty">No files compressed yet.</div>
+        <button class="clear-history" id="clear-history" data-i18n="history_clear">Clear history</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="container" style="max-width:760px;">
+      <div class="section-head">
+        <h2 data-i18n="faq_heading">Frequently asked questions</h2>
+      </div>
+      <div id="faq-list">
+        <div class="faq-item">
+          <button class="faq-q"><span data-i18n="faq_q1">Is it free?</span><span class="chev">⌄</span></button>
+          <div class="faq-a"><p data-i18n="faq_a1">Yes. CompressPDF Pro is free with no usage limits and no account required.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span data-i18n="faq_q2">Is my file secure?</span><span class="chev">⌄</span></button>
+          <div class="faq-a"><p data-i18n="faq_a2">Yes. Your PDF is processed entirely in your browser and is never uploaded anywhere.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span data-i18n="faq_q3">Does quality decrease?</span><span class="chev">⌄</span></button>
+          <div class="faq-a"><p data-i18n="faq_a3">Higher compression levels reduce embedded image quality more; text stays sharp at every level.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span data-i18n="faq_q4">Maximum file size?</span><span class="chev">⌄</span></button>
+          <div class="faq-a"><p data-i18n="faq_a4">Files up to 200MB are supported, limited only by your device's memory.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span data-i18n="faq_q5">Does it work offline?</span><span class="chev">⌄</span></button>
+          <div class="faq-a"><p data-i18n="faq_a5">Yes, once installed as an app it works without an internet connection.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site" id="about">
+  <div class="container footer-row">
+    <div class="footer-note">© 2026 <span data-i18n="brand">CompressPDF</span>. <span data-i18n="footer_tagline">Compression that stays on your device.</span></div>
+    <div class="footer-links">
+      <a href="#" data-i18n="footer_about">About</a>
+      <a href="#" data-i18n="footer_privacy">Privacy</a>
+      <a href="#" data-i18n="footer_terms">Terms</a>
+      <a href="#" data-i18n="footer_contact">Contact</a>
+      <a href="#" data-i18n="footer_github">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ================= I18N ================= */
+const I18N = {
+en:{brand:"CompressPDF",nav_home:"Home",nav_features:"Features",nav_faq:"FAQ",nav_about:"About",
+hero_eyebrow:"100% Local · No Login · No API Key",hero_title:"Compress PDF files instantly",
+hero_subtitle:"Reduce PDF size without sacrificing quality. Your files stay private because everything happens inside your browser.",
+hero_btn_choose:"Choose PDF",hero_btn_drag:"Drag & Drop instead",
+dz_title:"Drag & drop your PDF here",dz_or:"or",dz_choose:"Choose PDF",dz_supported:"PDF only · Maximum 200MB",
+fi_size:"Size",fi_pages:"Pages",fi_modified:"Modified",
+settings_title:"Compression settings",
+level_low:"Low compression",level_low_sub:"Best quality, smallest savings",
+level_medium:"Medium compression",level_medium_sub:"Balanced quality & size",
+level_high:"High compression",level_high_sub:"Smaller file, some quality loss",
+level_max:"Maximum compression",level_max_sub:"Smallest file, lower image quality",
+est_original:"Original",est_estimated:"Estimated",compress_btn:"Compress PDF",
+progress_reading:"Reading PDF…",progress_compressing:"Compressing…",
+result_title:"Compression complete",result_compressed:"Compressed",result_saved_label:"saved",
+result_download:"Download PDF",result_another:"Compress another",
+feat_heading:"Built for speed, privacy, and quality",feat_sub:"Everything runs on-device — no uploads, no waiting on a server.",
+feat_fast_t:"Fast",feat_fast_d:"Lightning fast compression, right in your browser.",
+feat_secure_t:"Secure",feat_secure_d:"Files never leave your computer.",
+feat_free_t:"Free",feat_free_d:"Unlimited usage, no account required.",
+feat_responsive_t:"Responsive",feat_responsive_d:"Works on every device, from phone to desktop.",
+feat_offline_t:"Offline",feat_offline_d:"Installable as an app, works without a connection.",
+feat_quality_t:"High quality",feat_quality_d:"Smart compression that preserves what matters.",
+how_heading:"How it works",
+step1_t:"Upload PDF",step1_d:"Drag a file in, or choose one from your device.",
+step2_t:"Choose compression",step2_d:"Pick a level from low to maximum.",
+step3_t:"Compress",step3_d:"Processing happens locally, in seconds.",
+step4_t:"Download",step4_d:"Save your smaller, optimized PDF.",
+history_title:"Compression history",history_empty:"No files compressed yet.",history_clear:"Clear history",
+faq_heading:"Frequently asked questions",
+faq_q1:"Is it free?",faq_a1:"Yes. CompressPDF Pro is free with no usage limits and no account required.",
+faq_q2:"Is my file secure?",faq_a2:"Yes. Your PDF is processed entirely in your browser and is never uploaded anywhere.",
+faq_q3:"Does quality decrease?",faq_a3:"Higher compression levels reduce embedded image quality more; text stays sharp at every level.",
+faq_q4:"Maximum file size?",faq_a4:"Files up to 200MB are supported, limited only by your device's memory.",
+faq_q5:"Does it work offline?",faq_a5:"Yes, once installed as an app it works without an internet connection.",
+footer_tagline:"Compression that stays on your device.",
+footer_about:"About",footer_privacy:"Privacy",footer_terms:"Terms",footer_contact:"Contact",footer_github:"GitHub",
+toast_upload_ok:"Upload successful",toast_compress_ok:"Compression completed",toast_download:"Download started",
+toast_error:"Something went wrong. Please try a different file.",toast_invalid:"Please choose a valid PDF file.",
+toast_already_optimized:"This PDF was already well optimized — kept original quality."
+},
+ur:{brand:"کمپریس پی ڈی ایف",nav_home:"ہوم",nav_features:"خصوصیات",nav_faq:"سوالات",nav_about:"تعارف",
+hero_eyebrow:"مکمل مقامی · لاگ ان ضروری نہیں · اے پی آئی کی نہیں",hero_title:"پی ڈی ایف فائلیں فوری طور پر کمپریس کریں",
+hero_subtitle:"معیار کھوئے بغیر پی ڈی ایف کا سائز کم کریں۔ آپ کی فائلیں محفوظ رہتی ہیں کیونکہ سب کچھ آپ کے براؤزر کے اندر ہوتا ہے۔",
+hero_btn_choose:"پی ڈی ایف منتخب کریں",hero_btn_drag:"ڈریگ اینڈ ڈراپ کریں",
+dz_title:"اپنی پی ڈی ایف یہاں ڈریگ اینڈ ڈراپ کریں",dz_or:"یا",dz_choose:"پی ڈی ایف منتخب کریں",dz_supported:"صرف پی ڈی ایف · زیادہ سے زیادہ 200MB",
+fi_size:"سائز",fi_pages:"صفحات",fi_modified:"ترمیم شدہ",
+settings_title:"کمپریشن سیٹنگز",
+level_low:"کم کمپریشن",level_low_sub:"بہترین معیار، کم بچت",
+level_medium:"درمیانہ کمپریشن",level_medium_sub:"متوازن معیار اور سائز",
+level_high:"زیادہ کمپریشن",level_high_sub:"چھوٹی فائل، معیار میں کمی",
+level_max:"زیادہ سے زیادہ کمپریشن",level_max_sub:"سب سے چھوٹی فائل، کم معیار",
+est_original:"اصل",est_estimated:"متوقع",compress_btn:"پی ڈی ایف کمپریس کریں",
+progress_reading:"پی ڈی ایف پڑھی جا رہی ہے…",progress_compressing:"کمپریس ہو رہی ہے…",
+result_title:"کمپریشن مکمل ہو گئی",result_compressed:"کمپریسڈ",result_saved_label:"بچت ہوئی",
+result_download:"پی ڈی ایف ڈاؤن لوڈ کریں",result_another:"دوسری فائل کمپریس کریں",
+feat_heading:"رفتار، رازداری اور معیار کے لیے بنایا گیا",feat_sub:"سب کچھ آپ کے آلے پر چلتا ہے — نہ اپلوڈ، نہ انتظار۔",
+feat_fast_t:"تیز",feat_fast_d:"آپ کے براؤزر میں ہی تیز رفتار کمپریشن۔",
+feat_secure_t:"محفوظ",feat_secure_d:"فائلیں آپ کے کمپیوٹر سے کبھی باہر نہیں جاتیں۔",
+feat_free_t:"مفت",feat_free_d:"لامحدود استعمال، اکاؤنٹ کی ضرورت نہیں۔",
+feat_responsive_t:"ریسپانسیو",feat_responsive_d:"ہر آلے پر کام کرتا ہے۔",
+feat_offline_t:"آف لائن",feat_offline_d:"ایپ کے طور پر انسٹال ہو سکتا ہے، بغیر انٹرنیٹ کے کام کرتا ہے۔",
+feat_quality_t:"اعلیٰ معیار",feat_quality_d:"ذہین کمپریشن جو اہم چیزوں کو محفوظ رکھتی ہے۔",
+how_heading:"یہ کیسے کام کرتا ہے",
+step1_t:"پی ڈی ایف اپلوڈ کریں",step1_d:"فائل ڈریگ کریں یا اپنے آلے سے منتخب کریں۔",
+step2_t:"کمپریشن منتخب کریں",step2_d:"کم سے زیادہ سطح میں سے انتخاب کریں۔",
+step3_t:"کمپریس کریں",step3_d:"پروسیسنگ مقامی طور پر، چند سیکنڈوں میں ہوتی ہے۔",
+step4_t:"ڈاؤن لوڈ کریں",step4_d:"اپنی چھوٹی، بہتر پی ڈی ایف محفوظ کریں۔",
+history_title:"کمپریشن کی تاریخ",history_empty:"ابھی تک کوئی فائل کمپریس نہیں ہوئی۔",history_clear:"تاریخ صاف کریں",
+faq_heading:"اکثر پوچھے گئے سوالات",
+faq_q1:"کیا یہ مفت ہے؟",faq_a1:"جی ہاں۔ کمپریس پی ڈی ایف پرو مفت ہے، بغیر کسی حد یا اکاؤنٹ کے۔",
+faq_q2:"کیا میری فائل محفوظ ہے؟",faq_a2:"جی ہاں۔ آپ کی پی ڈی ایف مکمل طور پر آپ کے براؤزر میں پروسیس ہوتی ہے۔",
+faq_q3:"کیا معیار کم ہوتا ہے؟",faq_a3:"زیادہ کمپریشن سطحیں تصویروں کا معیار زیادہ کم کرتی ہیں؛ متن ہر سطح پر واضح رہتا ہے۔",
+faq_q4:"زیادہ سے زیادہ فائل سائز؟",faq_a4:"200MB تک کی فائلوں کی حمایت کی جاتی ہے۔",
+faq_q5:"کیا یہ آف لائن کام کرتا ہے؟",faq_a5:"جی ہاں، ایپ کے طور پر انسٹال کرنے کے بعد یہ بغیر انٹرنیٹ کے کام کرتا ہے۔",
+footer_tagline:"کمپریشن جو آپ کے آلے پر ہی رہتی ہے۔",
+footer_about:"تعارف",footer_privacy:"رازداری",footer_terms:"شرائط",footer_contact:"رابطہ",footer_github:"گٹ ہب",
+toast_upload_ok:"اپلوڈ کامیاب",toast_compress_ok:"کمپریشن مکمل ہوئی",toast_download:"ڈاؤن لوڈ شروع ہوا",
+toast_error:"کچھ غلط ہو گیا۔ براہ کرم دوسری فائل آزمائیں۔",toast_invalid:"براہ کرم ایک درست پی ڈی ایف فائل منتخب کریں۔",
+toast_already_optimized:"یہ پی ڈی ایف پہلے سے بہتر تھی — اصل معیار برقرار رکھا گیا۔"
+},
+ar:{brand:"ضغط PDF",nav_home:"الرئيسية",nav_features:"المزايا",nav_faq:"الأسئلة",nav_about:"حول",
+hero_eyebrow:"محلي بالكامل · بدون تسجيل دخول · بدون مفتاح API",hero_title:"اضغط ملفات PDF فورًا",
+hero_subtitle:"قلّل حجم ملف PDF دون التضحية بالجودة. تبقى ملفاتك خاصة لأن كل شيء يحدث داخل متصفحك.",
+hero_btn_choose:"اختر PDF",hero_btn_drag:"أو اسحب وأفلت",
+dz_title:"اسحب وأفلت ملف PDF هنا",dz_or:"أو",dz_choose:"اختر PDF",dz_supported:"PDF فقط · بحد أقصى 200 ميجابايت",
+fi_size:"الحجم",fi_pages:"الصفحات",fi_modified:"آخر تعديل",
+settings_title:"إعدادات الضغط",
+level_low:"ضغط منخفض",level_low_sub:"أفضل جودة، أقل توفير",
+level_medium:"ضغط متوسط",level_medium_sub:"توازن بين الجودة والحجم",
+level_high:"ضغط عالٍ",level_high_sub:"ملف أصغر، بعض فقدان الجودة",
+level_max:"أقصى ضغط",level_max_sub:"أصغر ملف، جودة صور أقل",
+est_original:"الأصلي",est_estimated:"المتوقع",compress_btn:"اضغط PDF",
+progress_reading:"جارٍ قراءة الملف…",progress_compressing:"جارٍ الضغط…",
+result_title:"اكتمل الضغط",result_compressed:"بعد الضغط",result_saved_label:"تم توفيره",
+result_download:"تنزيل PDF",result_another:"ضغط ملف آخر",
+feat_heading:"مصمم للسرعة والخصوصية والجودة",feat_sub:"كل شيء يعمل على جهازك — بدون رفع، بدون انتظار.",
+feat_fast_t:"سريع",feat_fast_d:"ضغط سريع جدًا مباشرة في متصفحك.",
+feat_secure_t:"آمن",feat_secure_d:"لا تغادر الملفات جهازك أبدًا.",
+feat_free_t:"مجاني",feat_free_d:"استخدام غير محدود بدون حساب.",
+feat_responsive_t:"متجاوب",feat_responsive_d:"يعمل على كل الأجهزة.",
+feat_offline_t:"دون اتصال",feat_offline_d:"قابل للتثبيت كتطبيق ويعمل دون إنترنت.",
+feat_quality_t:"جودة عالية",feat_quality_d:"ضغط ذكي يحافظ على ما يهم.",
+how_heading:"كيف يعمل",
+step1_t:"ارفع PDF",step1_d:"اسحب ملفًا أو اختره من جهازك.",
+step2_t:"اختر مستوى الضغط",step2_d:"اختر من منخفض إلى أقصى.",
+step3_t:"اضغط",step3_d:"تتم المعالجة محليًا خلال ثوانٍ.",
+step4_t:"نزّل",step4_d:"احفظ ملف PDF الأصغر والمحسّن.",
+history_title:"سجل الضغط",history_empty:"لم يتم ضغط أي ملفات بعد.",history_clear:"مسح السجل",
+faq_heading:"الأسئلة الشائعة",
+faq_q1:"هل هو مجاني؟",faq_a1:"نعم، مجاني بالكامل وبدون حساب.",
+faq_q2:"هل ملفي آمن؟",faq_a2:"نعم، تتم المعالجة بالكامل داخل متصفحك.",
+faq_q3:"هل تقل الجودة؟",faq_a3:"مستويات الضغط الأعلى تقلل جودة الصور أكثر؛ يبقى النص واضحًا دائمًا.",
+faq_q4:"ما هو الحد الأقصى لحجم الملف؟",faq_a4:"يدعم الأداة ملفات حتى 200 ميجابايت.",
+faq_q5:"هل يعمل دون اتصال؟",faq_a5:"نعم، بعد تثبيته كتطبيق يعمل دون إنترنت.",
+footer_tagline:"ضغط يبقى على جهازك.",
+footer_about:"حول",footer_privacy:"الخصوصية",footer_terms:"الشروط",footer_contact:"اتصل بنا",footer_github:"GitHub",
+toast_upload_ok:"تم الرفع بنجاح",toast_compress_ok:"اكتمل الضغط",toast_download:"بدأ التنزيل",
+toast_error:"حدث خطأ ما. جرّب ملفًا آخر.",toast_invalid:"يرجى اختيار ملف PDF صالح.",
+toast_already_optimized:"كان هذا الملف محسّنًا جيدًا بالفعل — تم الاحتفاظ بالجودة الأصلية."
+},
+es:{brand:"CompressPDF",nav_home:"Inicio",nav_features:"Funciones",nav_faq:"Preguntas",nav_about:"Acerca de",
+hero_eyebrow:"100% local · Sin inicio de sesión · Sin clave API",hero_title:"Comprime archivos PDF al instante",
+hero_subtitle:"Reduce el tamaño del PDF sin sacrificar calidad. Tus archivos permanecen privados porque todo ocurre en tu navegador.",
+hero_btn_choose:"Elegir PDF",hero_btn_drag:"Arrastrar y soltar",
+dz_title:"Arrastra y suelta tu PDF aquí",dz_or:"o",dz_choose:"Elegir PDF",dz_supported:"Solo PDF · Máximo 200MB",
+fi_size:"Tamaño",fi_pages:"Páginas",fi_modified:"Modificado",
+settings_title:"Ajustes de compresión",
+level_low:"Compresión baja",level_low_sub:"Mejor calidad, menor ahorro",
+level_medium:"Compresión media",level_medium_sub:"Calidad y tamaño equilibrados",
+level_high:"Compresión alta",level_high_sub:"Archivo más pequeño, algo de pérdida",
+level_max:"Compresión máxima",level_max_sub:"Archivo más pequeño, menor calidad",
+est_original:"Original",est_estimated:"Estimado",compress_btn:"Comprimir PDF",
+progress_reading:"Leyendo PDF…",progress_compressing:"Comprimiendo…",
+result_title:"Compresión completa",result_compressed:"Comprimido",result_saved_label:"ahorrado",
+result_download:"Descargar PDF",result_another:"Comprimir otro",
+feat_heading:"Diseñado para velocidad, privacidad y calidad",feat_sub:"Todo ocurre en tu dispositivo, sin subidas ni esperas.",
+feat_fast_t:"Rápido",feat_fast_d:"Compresión ultrarrápida en tu navegador.",
+feat_secure_t:"Seguro",feat_secure_d:"Los archivos nunca salen de tu equipo.",
+feat_free_t:"Gratis",feat_free_d:"Uso ilimitado, sin cuenta necesaria.",
+feat_responsive_t:"Adaptable",feat_responsive_d:"Funciona en cualquier dispositivo.",
+feat_offline_t:"Sin conexión",feat_offline_d:"Instalable como app, funciona sin internet.",
+feat_quality_t:"Alta calidad",feat_quality_d:"Compresión inteligente que preserva lo importante.",
+how_heading:"Cómo funciona",
+step1_t:"Sube el PDF",step1_d:"Arrastra un archivo o elígelo desde tu dispositivo.",
+step2_t:"Elige la compresión",step2_d:"Selecciona un nivel de bajo a máximo.",
+step3_t:"Comprime",step3_d:"El procesamiento ocurre localmente, en segundos.",
+step4_t:"Descarga",step4_d:"Guarda tu PDF más pequeño y optimizado.",
+history_title:"Historial de compresión",history_empty:"Aún no se han comprimido archivos.",history_clear:"Borrar historial",
+faq_heading:"Preguntas frecuentes",
+faq_q1:"¿Es gratis?",faq_a1:"Sí. CompressPDF Pro es gratuito, sin límites ni cuenta.",
+faq_q2:"¿Mi archivo está seguro?",faq_a2:"Sí. Tu PDF se procesa completamente en tu navegador.",
+faq_q3:"¿Baja la calidad?",faq_a3:"Los niveles más altos reducen más la calidad de las imágenes; el texto se mantiene nítido siempre.",
+faq_q4:"¿Tamaño máximo de archivo?",faq_a4:"Se admiten archivos de hasta 200MB.",
+faq_q5:"¿Funciona sin conexión?",faq_a5:"Sí, una vez instalado como app funciona sin internet.",
+footer_tagline:"Compresión que se queda en tu dispositivo.",
+footer_about:"Acerca de",footer_privacy:"Privacidad",footer_terms:"Términos",footer_contact:"Contacto",footer_github:"GitHub",
+toast_upload_ok:"Subida exitosa",toast_compress_ok:"Compresión completada",toast_download:"Descarga iniciada",
+toast_error:"Algo salió mal. Prueba con otro archivo.",toast_invalid:"Por favor elige un archivo PDF válido.",
+toast_already_optimized:"Este PDF ya estaba bien optimizado — se conservó la calidad original."
+},
+fr:{brand:"CompressPDF",nav_home:"Accueil",nav_features:"Fonctions",nav_faq:"FAQ",nav_about:"À propos",
+hero_eyebrow:"100% local · Sans connexion · Sans clé API",hero_title:"Compressez vos PDF instantanément",
+hero_subtitle:"Réduisez la taille du PDF sans sacrifier la qualité. Vos fichiers restent privés car tout se passe dans votre navigateur.",
+hero_btn_choose:"Choisir un PDF",hero_btn_drag:"Glisser-déposer",
+dz_title:"Glissez-déposez votre PDF ici",dz_or:"ou",dz_choose:"Choisir un PDF",dz_supported:"PDF uniquement · 200 Mo max",
+fi_size:"Taille",fi_pages:"Pages",fi_modified:"Modifié",
+settings_title:"Paramètres de compression",
+level_low:"Compression faible",level_low_sub:"Meilleure qualité, gain minime",
+level_medium:"Compression moyenne",level_medium_sub:"Qualité et taille équilibrées",
+level_high:"Compression élevée",level_high_sub:"Fichier plus petit, perte de qualité",
+level_max:"Compression maximale",level_max_sub:"Fichier le plus petit, qualité réduite",
+est_original:"Original",est_estimated:"Estimé",compress_btn:"Compresser le PDF",
+progress_reading:"Lecture du PDF…",progress_compressing:"Compression…",
+result_title:"Compression terminée",result_compressed:"Compressé",result_saved_label:"économisé",
+result_download:"Télécharger le PDF",result_another:"Compresser un autre",
+feat_heading:"Conçu pour la vitesse, la confidentialité et la qualité",feat_sub:"Tout se passe sur votre appareil — aucun envoi, aucune attente.",
+feat_fast_t:"Rapide",feat_fast_d:"Compression ultra rapide dans votre navigateur.",
+feat_secure_t:"Sécurisé",feat_secure_d:"Les fichiers ne quittent jamais votre ordinateur.",
+feat_free_t:"Gratuit",feat_free_d:"Usage illimité, sans compte.",
+feat_responsive_t:"Adaptatif",feat_responsive_d:"Fonctionne sur tous les appareils.",
+feat_offline_t:"Hors ligne",feat_offline_d:"Installable comme application, fonctionne sans connexion.",
+feat_quality_t:"Haute qualité",feat_quality_d:"Compression intelligente qui préserve l'essentiel.",
+how_heading:"Comment ça marche",
+step1_t:"Téléversez le PDF",step1_d:"Glissez un fichier ou choisissez-le sur votre appareil.",
+step2_t:"Choisissez la compression",step2_d:"Sélectionnez un niveau de faible à maximal.",
+step3_t:"Compressez",step3_d:"Le traitement se fait localement, en quelques secondes.",
+step4_t:"Téléchargez",step4_d:"Enregistrez votre PDF optimisé.",
+history_title:"Historique de compression",history_empty:"Aucun fichier compressé pour le moment.",history_clear:"Effacer l'historique",
+faq_heading:"Questions fréquentes",
+faq_q1:"Est-ce gratuit ?",faq_a1:"Oui. CompressPDF Pro est gratuit, sans limite ni compte.",
+faq_q2:"Mon fichier est-il sécurisé ?",faq_a2:"Oui. Votre PDF est traité entièrement dans votre navigateur.",
+faq_q3:"La qualité diminue-t-elle ?",faq_a3:"Les niveaux élevés réduisent davantage la qualité des images ; le texte reste net.",
+faq_q4:"Taille maximale de fichier ?",faq_a4:"Les fichiers jusqu'à 200 Mo sont pris en charge.",
+faq_q5:"Fonctionne-t-il hors ligne ?",faq_a5:"Oui, une fois installé comme application il fonctionne sans internet.",
+footer_tagline:"Une compression qui reste sur votre appareil.",
+footer_about:"À propos",footer_privacy:"Confidentialité",footer_terms:"Conditions",footer_contact:"Contact",footer_github:"GitHub",
+toast_upload_ok:"Envoi réussi",toast_compress_ok:"Compression terminée",toast_download:"Téléchargement démarré",
+toast_error:"Une erreur est survenue. Essayez un autre fichier.",toast_invalid:"Veuillez choisir un fichier PDF valide.",
+toast_already_optimized:"Ce PDF était déjà bien optimisé — qualité d'origine conservée."
+},
+de:{brand:"CompressPDF",nav_home:"Start",nav_features:"Funktionen",nav_faq:"FAQ",nav_about:"Über uns",
+hero_eyebrow:"100% lokal · Kein Login · Kein API-Schlüssel",hero_title:"PDF-Dateien sofort komprimieren",
+hero_subtitle:"Reduzieren Sie die PDF-Größe ohne Qualitätsverlust. Ihre Dateien bleiben privat, da alles im Browser geschieht.",
+hero_btn_choose:"PDF wählen",hero_btn_drag:"Stattdessen ziehen & ablegen",
+dz_title:"PDF hierher ziehen",dz_or:"oder",dz_choose:"PDF wählen",dz_supported:"Nur PDF · Max. 200MB",
+fi_size:"Größe",fi_pages:"Seiten",fi_modified:"Geändert",
+settings_title:"Komprimierungseinstellungen",
+level_low:"Niedrige Komprimierung",level_low_sub:"Beste Qualität, geringste Einsparung",
+level_medium:"Mittlere Komprimierung",level_medium_sub:"Ausgewogene Qualität & Größe",
+level_high:"Hohe Komprimierung",level_high_sub:"Kleinere Datei, etwas Qualitätsverlust",
+level_max:"Maximale Komprimierung",level_max_sub:"Kleinste Datei, geringere Qualität",
+est_original:"Original",est_estimated:"Geschätzt",compress_btn:"PDF komprimieren",
+progress_reading:"PDF wird gelesen…",progress_compressing:"Wird komprimiert…",
+result_title:"Komprimierung abgeschlossen",result_compressed:"Komprimiert",result_saved_label:"gespart",
+result_download:"PDF herunterladen",result_another:"Weitere Datei komprimieren",
+feat_heading:"Gebaut für Geschwindigkeit, Privatsphäre und Qualität",feat_sub:"Alles läuft auf Ihrem Gerät — kein Upload, kein Warten.",
+feat_fast_t:"Schnell",feat_fast_d:"Blitzschnelle Komprimierung direkt im Browser.",
+feat_secure_t:"Sicher",feat_secure_d:"Dateien verlassen niemals Ihren Computer.",
+feat_free_t:"Kostenlos",feat_free_d:"Unbegrenzte Nutzung, kein Konto nötig.",
+feat_responsive_t:"Responsiv",feat_responsive_d:"Funktioniert auf jedem Gerät.",
+feat_offline_t:"Offline",feat_offline_d:"Als App installierbar, funktioniert ohne Verbindung.",
+feat_quality_t:"Hohe Qualität",feat_quality_d:"Intelligente Komprimierung, die das Wichtige bewahrt.",
+how_heading:"So funktioniert's",
+step1_t:"PDF hochladen",step1_d:"Datei ziehen oder vom Gerät auswählen.",
+step2_t:"Komprimierung wählen",step2_d:"Stufe von niedrig bis maximal wählen.",
+step3_t:"Komprimieren",step3_d:"Die Verarbeitung erfolgt lokal, in Sekunden.",
+step4_t:"Herunterladen",step4_d:"Speichern Sie Ihr kleineres, optimiertes PDF.",
+history_title:"Komprimierungsverlauf",history_empty:"Noch keine Dateien komprimiert.",history_clear:"Verlauf löschen",
+faq_heading:"Häufig gestellte Fragen",
+faq_q1:"Ist es kostenlos?",faq_a1:"Ja. CompressPDF Pro ist kostenlos, ohne Limits oder Konto.",
+faq_q2:"Ist meine Datei sicher?",faq_a2:"Ja. Ihr PDF wird vollständig im Browser verarbeitet.",
+faq_q3:"Sinkt die Qualität?",faq_a3:"Höhere Stufen reduzieren die Bildqualität stärker; Text bleibt immer scharf.",
+faq_q4:"Maximale Dateigröße?",faq_a4:"Dateien bis 200MB werden unterstützt.",
+faq_q5:"Funktioniert es offline?",faq_a5:"Ja, nach der Installation als App funktioniert es ohne Internet.",
+footer_tagline:"Komprimierung, die auf Ihrem Gerät bleibt.",
+footer_about:"Über uns",footer_privacy:"Datenschutz",footer_terms:"AGB",footer_contact:"Kontakt",footer_github:"GitHub",
+toast_upload_ok:"Upload erfolgreich",toast_compress_ok:"Komprimierung abgeschlossen",toast_download:"Download gestartet",
+toast_error:"Etwas ist schiefgelaufen. Bitte versuchen Sie eine andere Datei.",toast_invalid:"Bitte wählen Sie eine gültige PDF-Datei.",
+toast_already_optimized:"Dieses PDF war bereits gut optimiert — Originalqualität beibehalten."
+}
+};
+const RTL_LANGS = ['ur','ar'];
+let currentLang = localStorage.getItem('cpdf_lang') || (navigator.language || 'en').slice(0,2);
+if(!I18N[currentLang]) currentLang = 'en';
+
+function applyI18n(lang){
+  currentLang = lang;
+  localStorage.setItem('cpdf_lang', lang);
+  const dict = I18N[lang] || I18N.en;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    if(dict[key]) el.textContent = dict[key];
+  });
+  document.documentElement.lang = lang;
+  document.documentElement.dir = RTL_LANGS.includes(lang) ? 'rtl' : 'ltr';
+  document.getElementById('lang-select').value = lang;
+}
+function t(key){ return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key; }
+
+/* ================= THEME ================= */
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('theme-toggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('cpdf_theme', theme);
+}
+const savedTheme = localStorage.getItem('cpdf_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+applyTheme(savedTheme);
+document.getElementById('theme-toggle').addEventListener('click', ()=>{
+  const cur = document.documentElement.getAttribute('data-theme');
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+});
+
+/* ================= TOASTS ================= */
+function showToast(message){
+  const wrap = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = message;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+/* ================= HELPERS ================= */
+function formatBytes(bytes){
+  if(bytes === 0) return '0 B';
+  const units = ['B','KB','MB','GB'];
+  const i = Math.floor(Math.log(bytes)/Math.log(1024));
+  return `${(bytes/Math.pow(1024,i)).toFixed( i===0?0:2 )} ${units[i]}`;
+}
+function formatDate(d){
+  if(!d) return '—';
+  try{ return new Date(d).toLocaleDateString(currentLang); }catch(e){ return '—'; }
+}
+
+/* ================= STATE ================= */
+let currentFile = null;
+let currentFileBytes = null;
+let currentPdfDoc = null;
+let compressedBytes = null;
+let selectedLevel = 'low';
+
+const LEVELS = {
+  low:      { jpegQuality: 0.85, scale: 1.0,  estFactor: 0.85 },
+  medium:   { jpegQuality: 0.65, scale: 0.9,  estFactor: 0.60 },
+  high:     { jpegQuality: 0.45, scale: 0.75, estFactor: 0.40 },
+  maximum:  { jpegQuality: 0.28, scale: 0.55, estFactor: 0.25 },
+};
+
+/* ================= DOM refs ================= */
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+const fileInfo = document.getElementById('file-info');
+const fiName = document.getElementById('fi-name');
+const fiSize = document.getElementById('fi-size');
+const fiPages = document.getElementById('fi-pages');
+const fiModified = document.getElementById('fi-modified');
+const estOriginal = document.getElementById('est-original');
+const estEstimated = document.getElementById('est-estimated');
+const compressBtn = document.getElementById('compress-btn');
+const progressWrap = document.getElementById('progress-wrap');
+const progressFill = document.getElementById('progress-fill');
+const progressLabel = document.getElementById('progress-label');
+const resultBlock = document.getElementById('result-block');
+const resOriginal = document.getElementById('res-original');
+const resCompressed = document.getElementById('res-compressed');
+const resSaved = document.getElementById('res-saved');
+
+function resetWorkspace(){
+  currentFile = null; currentFileBytes = null; currentPdfDoc = null; compressedBytes = null;
+  fileInfo.classList.add('hidden');
+  resultBlock.classList.add('hidden');
+  dropzone.classList.remove('hidden');
+  progressWrap.classList.add('hidden');
+  fileInput.value = '';
+}
+
+['dragenter','dragover'].forEach(evt=>{
+  dropzone.addEventListener(evt, e=>{ e.preventDefault(); dropzone.classList.add('dragover'); });
+});
+['dragleave','drop'].forEach(evt=>{
+  dropzone.addEventListener(evt, e=>{ e.preventDefault(); dropzone.classList.remove('dragover'); });
+});
+dropzone.addEventListener('drop', e=>{
+  const f = e.dataTransfer.files[0];
+  if(f) handleFile(f);
+});
+dropzone.addEventListener('click', (e)=>{ if(e.target.id !== 'choose-btn') fileInput.click(); });
+dropzone.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ fileInput.click(); } });
+document.getElementById('choose-btn').addEventListener('click', e=>{ e.stopPropagation(); fileInput.click(); });
+document.getElementById('hero-choose-btn').addEventListener('click', ()=> fileInput.click());
+document.getElementById('hero-scroll-btn').addEventListener('click', ()=> document.getElementById('workspace-section').scrollIntoView({behavior:'smooth'}));
+fileInput.addEventListener('change', e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
+document.getElementById('remove-file').addEventListener('click', resetWorkspace);
+document.getElementById('compress-another-btn').addEventListener('click', resetWorkspace);
+
+document.addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='o'){ e.preventDefault(); fileInput.click(); }
+});
+
+async function handleFile(file){
+  if(file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')){
+    showToast(t('toast_invalid'));
+    return;
+  }
+  currentFile = file;
+  dropzone.classList.add('hidden');
+  fileInfo.classList.remove('hidden');
+  fiName.textContent = file.name;
+  fiSize.textContent = formatBytes(file.size);
+  fiPages.textContent = '…';
+  fiModified.textContent = formatDate(file.lastModified);
+  estOriginal.textContent = formatBytes(file.size);
+  updateEstimate();
+
+  try{
+    const buf = await file.arrayBuffer();
+    currentFileBytes = new Uint8Array(buf);
+    const { PDFDocument } = PDFLib;
+    currentPdfDoc = await PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false });
+    fiPages.textContent = currentPdfDoc.getPageCount();
+    try{
+      const mod = currentPdfDoc.getModificationDate();
+      if(mod) fiModified.textContent = formatDate(mod);
+    }catch(e){}
+    showToast(t('toast_upload_ok'));
+  }catch(err){
+    console.error(err);
+    showToast(t('toast_error'));
+    resetWorkspace();
+  }
+}
+
+document.querySelectorAll('.level-opt').forEach(opt=>{
+  opt.addEventListener('click', ()=>{
+    document.querySelectorAll('.level-opt').forEach(o=>o.classList.remove('selected'));
+    opt.classList.add('selected');
+    selectedLevel = opt.dataset.level;
+    opt.querySelector('input').checked = true;
+    updateEstimate();
+  });
+});
+function updateEstimate(){
+  if(!currentFile) return;
+  const factor = LEVELS[selectedLevel].estFactor;
+  estEstimated.textContent = formatBytes(Math.max(currentFile.size * factor, currentFile.size*0.05));
+}
+
+/* ================= COMPRESSION ENGINE ================= */
+async function recompressImagesInPdf(pdfDoc, opts, onProgress){
+  const { PDFName, PDFRawStream, PDFNumber } = PDFLib;
+  const context = pdfDoc.context;
+  const indirectObjects = Array.from(context.enumerateIndirectObjects());
+  let processed = 0, touched = 0;
+  const imageCandidates = indirectObjects.filter(([ref, obj])=>{
+    try{
+      if(!(obj instanceof PDFRawStream)) return false;
+      const dict = obj.dict;
+      const subtype = dict.get(PDFName.of('Subtype'));
+      const filter = dict.get(PDFName.of('Filter'));
+      const isImage = subtype && subtype.toString() === '/Image';
+      const filterStr = filter ? filter.toString() : '';
+      const isJpeg = filterStr.includes('DCTDecode');
+      return isImage && isJpeg;
+    }catch(e){ return false; }
+  });
+
+  for(const [ref, obj] of imageCandidates){
+    processed++;
+    if(onProgress) onProgress(processed, imageCandidates.length);
+    try{
+      const raw = obj.contents;
+      const blob = new Blob([raw], { type: 'image/jpeg' });
+      const bitmap = await createImageBitmap(blob);
+      let targetW = Math.max(1, Math.round(bitmap.width * opts.scale));
+      let targetH = Math.max(1, Math.round(bitmap.height * opts.scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW; canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+      const newBlob = await new Promise(res=> canvas.toBlob(res, 'image/jpeg', opts.jpegQuality));
+      if(!newBlob) continue;
+      const newBuf = new Uint8Array(await newBlob.arrayBuffer());
+      if(newBuf.length < raw.length){
+        obj.contents = newBuf;
+        obj.dict.set(PDFName.of('Length'), PDFNumber.of(newBuf.length));
+        if(targetW !== bitmap.width){ obj.dict.set(PDFName.of('Width'), PDFNumber.of(targetW)); }
+        if(targetH !== bitmap.height){ obj.dict.set(PDFName.of('Height'), PDFNumber.of(targetH)); }
+        touched++;
+      }
+    }catch(e){
+      // skip images that fail to decode (e.g. CMYK JPEGs) — leave untouched
+      continue;
+    }
+  }
+  return touched;
+}
+
+async function compressPdf(){
+  if(!currentFile || !currentPdfDoc) return;
+  compressBtn.disabled = true;
+  progressWrap.classList.remove('hidden');
+  progressFill.style.width = '10%';
+  progressLabel.textContent = t('progress_reading');
+  await new Promise(r=>setTimeout(r, 150));
+
+  try{
+    const { PDFDocument } = PDFLib;
+    const workingDoc = await PDFDocument.load(currentFileBytes, { ignoreEncryption: true, updateMetadata:false });
+    const opts = LEVELS[selectedLevel];
+    progressLabel.textContent = t('progress_compressing');
+
+    await recompressImagesInPdf(workingDoc, opts, (done,total)=>{
+      const pct = 15 + Math.round((done/Math.max(total,1)) * 65);
+      progressFill.style.width = pct + '%';
+    });
+
+    progressFill.style.width = '90%';
+    let outBytes = await workingDoc.save({ useObjectStreams: true, addDefaultPage:false });
+
+    if(outBytes.length >= currentFileBytes.length){
+      outBytes = currentFileBytes;
+      showToast(t('toast_already_optimized'));
+    }
+
+    compressedBytes = outBytes;
+    progressFill.style.width = '100%';
+    await new Promise(r=>setTimeout(r, 200));
+
+    const originalSize = currentFileBytes.length;
+    const compressedSize = outBytes.length;
+    const savedPct = Math.max(0, Math.round((1 - compressedSize/originalSize) * 100));
+
+    resOriginal.textContent = formatBytes(originalSize);
+    resCompressed.textContent = formatBytes(compressedSize);
+    resSaved.textContent = savedPct + '%';
+
+    fileInfo.classList.add('hidden');
+    resultBlock.classList.remove('hidden');
+    showToast(t('toast_compress_ok'));
+
+    addHistoryEntry(currentFile.name, originalSize, compressedSize);
+  }catch(err){
+    console.error(err);
+    showToast(t('toast_error'));
+  }finally{
+    compressBtn.disabled = false;
+    progressWrap.classList.add('hidden');
+    progressFill.style.width = '0%';
+  }
+}
+compressBtn.addEventListener('click', compressPdf);
+
+document.getElementById('download-btn').addEventListener('click', ()=>{
+  if(!compressedBytes || !currentFile) return;
+  const blob = new Blob([compressedBytes], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const base = currentFile.name.replace(/\.pdf$/i,'');
+  a.download = `${base}-compressed.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  showToast(t('toast_download'));
+});
+
+/* ================= HISTORY ================= */
+const HISTORY_KEY = 'cpdf_history';
+function getHistory(){
+  try{ return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }catch(e){ return []; }
+}
+function addHistoryEntry(name, originalSize, compressedSize){
+  const hist = getHistory();
+  hist.unshift({ name, originalSize, compressedSize, date: Date.now() });
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(hist.slice(0,50)));
+  renderHistory();
+}
+function renderHistory(){
+  const list = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  const hist = getHistory();
+  list.innerHTML = '';
+  if(hist.length === 0){ empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  hist.forEach(entry=>{
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    const saved = Math.max(0, Math.round((1 - entry.compressedSize/entry.originalSize)*100));
+    row.innerHTML = `
+      <span class="hname" title="${entry.name}">${entry.name}</span>
+      <span class="hmeta">${formatBytes(entry.originalSize)} → ${formatBytes(entry.compressedSize)} (-${saved}%)</span>
+      <span class="hmeta">${formatDate(entry.date)}</span>
+    `;
+    list.appendChild(row);
+  });
+}
+document.getElementById('clear-history').addEventListener('click', ()=>{
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistory();
+});
+renderHistory();
+
+/* ================= FAQ ACCORDION ================= */
+document.querySelectorAll('.faq-item').forEach(item=>{
+  item.querySelector('.faq-q').addEventListener('click', ()=>{
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(i=>i.classList.remove('open'));
+    if(!isOpen) item.classList.add('open');
+  });
+});
+
+/* ================= NAV / LANG / HAMBURGER ================= */
+document.getElementById('lang-select').addEventListener('change', e=> applyI18n(e.target.value));
+document.getElementById('hamburger').addEventListener('click', ()=>{
+  document.getElementById('primary-nav').classList.toggle('open');
+});
+document.querySelectorAll('nav.primary a').forEach(a=>{
+  a.addEventListener('click', ()=> document.getElementById('primary-nav').classList.remove('open'));
+});
+
+applyI18n(currentLang);
+
+/* ================= PWA ================= */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* no sw available in this context */ });
+  });
+}
+</script>
+</body>
+</html>
